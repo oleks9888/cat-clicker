@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Рыбий Кот</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #FFF6EE;
+    --bg-2: #FFEFE0;
+    --surface: #FFFFFF;
+    --surface-soft: #FFFBF7;
+    --ink: #4A3B34;
+    --ink-soft: #9A897F;
+    --peach: #FFC9B5;
+    --peach-deep: #FF9E7D;
+    --pink: #FFAFC5;
+    --pink-deep: #FF7FA0;
+    --mint: #BFE8D4;
+    --mint-deep: #7FD1AA;
+    --lavender: #D9CBF2;
+    --lavender-deep: #B39DE0;
+    --gold: #F4C95D;
+    --shadow: 0 6px 16px rgba(200, 150, 120, 0.18);
+    --shadow-sm: 0 2px 8px rgba(200, 150, 120, 0.14);
+    --radius-lg: 28px;
+    --radius-md: 18px;
+    --radius-sm: 12px;
+    --cat-color: #FFB07C;
+    --cat-color-dark: #E8955F;
+  }
+
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html,body{
+    margin:0; padding:0; height:100%; overflow:hidden;
+    background: radial-gradient(circle at 50% 0%, var(--bg-2), var(--bg) 60%);
+    font-family: 'Nunito', sans-serif;
+    color: var(--ink);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  h1,h2,h3, .display{ font-family: 'Baloo 2', sans-serif; }
+
+  #app{
+    display:flex; flex-direction:column;
+    height:100vh; height: 100dvh;
+    max-width: 480px; margin: 0 auto;
+    position: relative;
+  }
+
+  /* ---------- TOP STAT BAR ---------- */
+  #statbar{
+    display:flex; gap:8px;
+    padding: 10px 12px 4px 12px;
+    flex-shrink:0;
+  }
+  .stat-pill{
+    flex:1;
+    background: var(--surface);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: 8px 10px;
+    display:flex; align-items:center; gap:6px;
+    min-width:0;
+  }
+  .stat-pill .icon{ font-size: 20px; flex-shrink:0; }
+  .stat-pill .val-wrap{ min-width:0; display:flex; flex-direction:column; line-height:1.1; }
+  .stat-pill .val{ font-family:'Baloo 2'; font-weight:700; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .stat-pill .lbl{ font-size:10px; color:var(--ink-soft); font-weight:700; text-transform:uppercase; letter-spacing:.03em; }
+
+  /* ---------- MAIN / CAT AREA ---------- */
+  #main{
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px 14px 14px 14px;
+    display:flex; flex-direction:column;
+    align-items:center;
+  }
+
+  #cat-stage{
+    width:100%;
+    display:flex; flex-direction:column; align-items:center;
+    padding-top: 6px;
+    flex-shrink:0;
+  }
+
+  #cat-btn{
+    background:none; border:none; padding:0; cursor:pointer;
+    width: 230px; height: 230px;
+    position:relative;
+    touch-action: manipulation;
+  }
+  #cat-svg{
+    width:100%; height:100%;
+    filter: drop-shadow(0 10px 14px rgba(190,130,100,0.25));
+    animation: breathe 3.4s ease-in-out infinite;
+    transform-origin: 50% 85%;
+  }
+  #cat-btn.tapped #cat-svg{ animation: squish .18s ease-out; }
+  #cat-btn.no-stamina #cat-svg{ animation: shake .35s ease; filter: drop-shadow(0 10px 14px rgba(190,130,100,0.25)) grayscale(0.5); opacity:.75; }
+
+  @keyframes breathe{
+    0%,100%{ transform: scale(1) rotate(0deg); }
+    50%{ transform: scale(1.02) rotate(-0.4deg); }
+  }
+  @keyframes squish{
+    0%{ transform: scale(1); }
+    40%{ transform: scale(0.90, 1.06); }
+    100%{ transform: scale(1); }
+  }
+  @keyframes shake{
+    0%,100%{ transform: translateX(0); }
+    25%{ transform: translateX(-6px); }
+    75%{ transform: translateX(6px); }
+  }
+
+  .float-pop{
+    position:absolute; left:50%; top:20%;
+    transform: translateX(-50%);
+    font-family:'Baloo 2'; font-weight:700; font-size:22px;
+    color: var(--peach-deep);
+    pointer-events:none;
+    animation: floatUp 0.9s ease-out forwards;
+    white-space:nowrap;
+    z-index: 5;
+  }
+  .float-pop.feather{ color: var(--lavender-deep); font-size: 20px; }
+  @keyframes floatUp{
+    0%{ opacity:1; transform: translate(-50%, 0) scale(0.8); }
+    20%{ transform: translate(-50%, -10px) scale(1.15); }
+    100%{ opacity:0; transform: translate(-50%, -70px) scale(1); }
+  }
+  .purr-note{
+    position:absolute; font-family:'Baloo 2'; font-size:18px; color: var(--mint-deep);
+    pointer-events:none; animation: noteFloat 1.1s ease-out forwards; z-index:5;
+  }
+  @keyframes noteFloat{
+    0%{ opacity:1; transform: translateY(0) rotate(0deg); }
+    100%{ opacity:0; transform: translateY(-60px) rotate(25deg); }
+  }
+
+  #stamina-wrap{
+    width: 100%; max-width: 260px;
+    margin-top: 14px;
+    flex-shrink:0;
+  }
+  #stamina-label{
+    display:flex; justify-content:space-between;
+    font-size:11px; font-weight:800; color: var(--ink-soft);
+    margin-bottom:4px; text-transform:uppercase; letter-spacing:.03em;
+  }
+  #stamina-bar-track{
+    height: 14px; border-radius: 999px;
+    background: var(--surface);
+    box-shadow: inset 0 1px 4px rgba(150,100,70,0.18);
+    overflow:hidden;
+  }
+  #stamina-bar-fill{
+    height:100%; border-radius:999px;
+    background: linear-gradient(90deg, var(--lavender), var(--lavender-deep));
+    transition: width .25s ease;
+  }
+  #stamina-bar-fill.empty{ background: linear-gradient(90deg,#e8d9d0,#dcc9bf); }
+
+  #fps-line{
+    margin-top:10px; font-size:13px; font-weight:700; color: var(--ink-soft);
+    display:flex; align-items:center; gap:5px; flex-shrink:0;
+  }
+  #fps-line b{ color: var(--peach-deep); font-family:'Baloo 2'; }
+
+  /* ---------- SECTIONS (tabs content) ---------- */
+  .section{
+    width:100%;
+    margin-top: 18px;
+    display:none;
+    flex-direction:column;
+    gap:10px;
+    padding-bottom: 10px;
+  }
+  .section.active{ display:flex; }
+  .section-title{
+    font-size: 13px; font-weight:800; color: var(--ink-soft);
+    text-transform:uppercase; letter-spacing:.04em;
+    margin: 4px 2px 0 2px;
+  }
+
+  .card{
+    background: var(--surface);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: 12px 14px;
+    display:flex; align-items:center; gap:12px;
+  }
+  .card .emoji{
+    font-size: 26px;
+    width:44px; height:44px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    background: var(--bg-2);
+    border-radius: 14px;
+  }
+  .card .info{ flex:1; min-width:0; }
+  .card .info .name{ font-family:'Baloo 2'; font-weight:700; font-size:15px; }
+  .card .info .desc{ font-size:12px; color: var(--ink-soft); margin-top:1px; }
+  .card .info .level{ font-size:11px; color: var(--mint-deep); font-weight:800; margin-top:2px; }
+
+  .buy-btn{
+    flex-shrink:0;
+    border:none; border-radius: 999px;
+    padding: 9px 14px;
+    font-family:'Baloo 2'; font-weight:700; font-size:13px;
+    background: linear-gradient(180deg, var(--peach), var(--peach-deep));
+    color: #fff;
+    box-shadow: 0 3px 0 #d67b57;
+    cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; line-height:1.15;
+    min-width: 74px;
+    transition: transform .08s ease;
+  }
+  .buy-btn:active{ transform: translateY(2px); box-shadow: 0 1px 0 #d67b57; }
+  .buy-btn.feather{ background: linear-gradient(180deg, var(--lavender), var(--lavender-deep)); box-shadow: 0 3px 0 #9678cf; }
+  .buy-btn.feather:active{ box-shadow: 0 1px 0 #9678cf; }
+  .buy-btn:disabled{
+    background: #EDE4DC; color:#B7A99D; box-shadow: 0 3px 0 #d8ccc0; cursor:default;
+  }
+  .buy-btn .cost{ font-size:13px; }
+  .buy-btn .cost-lbl{ font-size:9px; opacity:.85; text-transform:uppercase; }
+  .buy-btn.maxed{ background:#EDE4DC; color:#B7A99D; box-shadow:0 3px 0 #d8ccc0; }
+
+  /* skins grid */
+  #skins-grid{
+    display:grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .skin-card{
+    background: var(--surface);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: 10px 6px 8px 6px;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    border: 3px solid transparent;
+    cursor:pointer;
+  }
+  .skin-card.selected{ border-color: var(--mint-deep); }
+  .skin-card .mini-cat{ width: 52px; height:52px; }
+  .skin-card .skin-name{ font-family:'Baloo 2'; font-weight:700; font-size:12px; text-align:center; }
+  .skin-card .skin-cost{ font-size:11px; color: var(--lavender-deep); font-weight:800; }
+  .skin-card .skin-tag{ font-size:10px; color: var(--mint-deep); font-weight:800; text-transform:uppercase; }
+  .skin-card.locked{ opacity: .82; }
+  .skin-card.locked .mini-cat{ filter: grayscale(0.7) brightness(0.95); }
+
+  /* stats section */
+  .stat-row{
+    display:flex; justify-content:space-between; align-items:center;
+    background: var(--surface); border-radius: var(--radius-sm);
+    padding: 11px 14px; box-shadow: var(--shadow-sm);
+    font-size:13px;
+  }
+  .stat-row .k{ color: var(--ink-soft); font-weight:700; }
+  .stat-row .v{ font-family:'Baloo 2'; font-weight:700; }
+
+  /* ---------- BOTTOM TABS ---------- */
+  #tabs{
+    flex-shrink:0;
+    display:flex;
+    background: var(--surface);
+    box-shadow: 0 -4px 14px rgba(200,150,120,0.14);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)) 6px;
+    gap:4px;
+  }
+  .tab-btn{
+    flex:1; background:none; border:none; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+    padding: 6px 2px 4px 2px;
+    border-radius: 14px;
+    color: var(--ink-soft);
+    font-family:'Nunito'; font-weight:800; font-size:10px;
+    transition: background .15s ease, color .15s ease;
+  }
+  .tab-btn .tab-icon{ font-size:19px; }
+  .tab-btn.active{ background: var(--bg-2); color: var(--peach-deep); }
+
+  /* welcome back modal */
+  #modal-overlay{
+    position:fixed; inset:0; background: rgba(74,59,52,0.42);
+    display:none; align-items:center; justify-content:center; z-index: 50;
+    padding: 20px;
+  }
+  #modal-overlay.show{ display:flex; }
+  #modal-box{
+    background: var(--surface); border-radius: var(--radius-lg);
+    padding: 22px 20px; text-align:center; max-width: 300px;
+    box-shadow: var(--shadow);
+  }
+  #modal-box .modal-emoji{ font-size:40px; }
+  #modal-box h3{ margin: 6px 0 4px 0; font-size:18px; }
+  #modal-box p{ font-size:13px; color: var(--ink-soft); margin: 0 0 14px 0; line-height:1.4; }
+  #modal-box button{
+    border:none; border-radius:999px; padding:10px 22px;
+    background: linear-gradient(180deg, var(--peach), var(--peach-deep));
+    color:#fff; font-family:'Baloo 2'; font-weight:700; font-size:14px;
+    box-shadow: 0 3px 0 #d67b57; cursor:pointer;
+  }
+
+  ::-webkit-scrollbar{ width:0; height:0; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="statbar">
+    <div class="stat-pill">
+      <span class="icon">🐟</span>
+      <div class="val-wrap"><span class="val" id="stat-fish">0</span><span class="lbl">Рыба</span></div>
+    </div>
+    <div class="stat-pill">
+      <span class="icon">🪶</span>
+      <div class="val-wrap"><span class="val" id="stat-feathers">0</span><span class="lbl">Перья</span></div>
+    </div>
+    <div class="stat-pill">
+      <span class="icon">✨</span>
+      <div class="val-wrap"><span class="val" id="stat-fps">0</span><span class="lbl">В сек.</span></div>
+    </div>
+  </div>
+
+  <div id="main">
+
+    <!-- HOME / CLICKER -->
+    <div id="section-home" class="section active" style="margin-top:0;">
+      <div id="cat-stage">
+        <button id="cat-btn" aria-label="Погладить кота">
+          <svg id="cat-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="100" cy="182" rx="58" ry="10" fill="#E8B79A" opacity="0.35"/>
+            <!-- tail -->
+            <path id="cat-tail" d="M148 150 Q185 140 178 100 Q174 78 155 82" stroke="var(--cat-color)" stroke-width="16" fill="none" stroke-linecap="round"/>
+            <!-- body -->
+            <ellipse cx="100" cy="140" rx="55" ry="42" fill="var(--cat-color)"/>
+            <!-- ears -->
+            <path d="M55 70 L40 25 L82 55 Z" fill="var(--cat-color)"/>
+            <path d="M145 70 L160 25 L118 55 Z" fill="var(--cat-color)"/>
+            <path d="M58 62 L49 36 L74 54 Z" fill="var(--cat-color-dark)" opacity="0.55"/>
+            <path d="M142 62 L151 36 L126 54 Z" fill="var(--cat-color-dark)" opacity="0.55"/>
+            <!-- head -->
+            <circle cx="100" cy="95" r="52" fill="var(--cat-color)"/>
+            <!-- skin pattern slot -->
+            <g id="cat-pattern"></g>
+            <!-- cheeks -->
+            <ellipse cx="68" cy="106" rx="12" ry="8" fill="#fff" opacity="0.55"/>
+            <ellipse cx="132" cy="106" rx="12" ry="8" fill="#fff" opacity="0.55"/>
+            <!-- eyes -->
+            <path d="M75 92 Q82 84 89 92" stroke="#4A3B34" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+            <path d="M111 92 Q118 84 125 92" stroke="#4A3B34" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+            <!-- nose -->
+            <path d="M96 108 L104 108 L100 114 Z" fill="#FF7FA0"/>
+            <!-- mouth -->
+            <path d="M100 114 Q100 120 92 120" stroke="#4A3B34" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M100 114 Q100 120 108 120" stroke="#4A3B34" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <!-- whiskers -->
+            <path d="M50 100 L20 96 M50 108 L20 110 M150 100 L180 96 M150 108 L180 110" stroke="#4A3B34" stroke-width="2" opacity="0.5" stroke-linecap="round"/>
+            <!-- paws -->
+            <ellipse cx="75" cy="176" rx="14" ry="10" fill="var(--cat-color)"/>
+            <ellipse cx="125" cy="176" rx="14" ry="10" fill="var(--cat-color)"/>
+          </svg>
+        </button>
+
+        <div id="stamina-wrap">
+          <div id="stamina-label"><span>Стамина</span><span id="stamina-text">100/100</span></div>
+          <div id="stamina-bar-track"><div id="stamina-bar-fill" style="width:100%"></div></div>
+        </div>
+
+        <div id="fps-line">Пассивный доход: <b id="fps-line-val">0</b> рыбы/сек</div>
+      </div>
+    </div>
+
+    <!-- UPGRADES -->
+    <div id="section-upgrades" class="section">
+      <div class="section-title">Улучшения</div>
+
+      <div class="card">
+        <div class="emoji">💪</div>
+        <div class="info">
+          <div class="name">Сила лапки</div>
+          <div class="desc" id="click-desc">+1 рыбе за нажатие</div>
+          <div class="level" id="click-level">Уровень 0</div>
+        </div>
+        <button class="buy-btn" id="btn-click-upgrade"><span class="cost-lbl">Цена</span><span class="cost" id="click-cost">100</span></button>
+      </div>
+
+      <div class="card">
+        <div class="emoji">🔋</div>
+        <div class="info">
+          <div class="name">Запас стамины</div>
+          <div class="desc" id="stamina-desc">Максимум 100 нажатий</div>
+          <div class="level" id="stamina-level">Уровень 0</div>
+        </div>
+        <button class="buy-btn" id="btn-stamina-upgrade"><span class="cost-lbl">Цена</span><span class="cost" id="stamina-cost">80</span></button>
+      </div>
+
+      <div class="card">
+        <div class="emoji">🪶</div>
+        <div class="info">
+          <div class="name">Удача на перья</div>
+          <div class="desc" id="feather-desc">Шанс 0.01% за клик</div>
+          <div class="level" id="feather-level">Уровень 0</div>
+        </div>
+        <button class="buy-btn feather" id="btn-feather-upgrade"><span class="cost-lbl">Цена</span><span class="cost" id="feather-cost">300</span></button>
+      </div>
+
+      <div class="section-title" style="margin-top:12px;">Помощники (пассивный доход)</div>
+      <div id="helpers-list"></div>
+    </div>
+
+    <!-- SKINS -->
+    <div id="section-skins" class="section">
+      <div class="section-title">Скины (за перья 🪶)</div>
+      <div id="skins-grid"></div>
+    </div>
+
+    <!-- STATS -->
+    <div id="section-stats" class="section">
+      <div class="section-title">Статистика</div>
+      <div class="stat-row"><span class="k">Всего нажатий</span><span class="v" id="stat-total-clicks">0</span></div>
+      <div class="stat-row"><span class="k">Всего рыбы заработано</span><span class="v" id="stat-total-fish">0</span></div>
+      <div class="stat-row"><span class="k">Найдено перьев</span><span class="v" id="stat-total-feathers">0</span></div>
+      <div class="stat-row"><span class="k">Рыба за клик</span><span class="v" id="stat-click-power">1</span></div>
+      <div class="stat-row"><span class="k">Шанс пера</span><span class="v" id="stat-feather-chance">0.01%</span></div>
+      <div class="stat-row"><span class="k">Пассивный доход</span><span class="v" id="stat-passive">0/сек</span></div>
+      <div class="stat-row"><span class="k">Открыто скинов</span><span class="v" id="stat-skins">1/6</span></div>
+      <div class="section-title" style="margin-top:6px;">Об игре</div>
+      <div class="card" style="padding:14px;">
+        <div class="info">
+          <div class="desc" style="font-size:12px; line-height:1.5;">Гладь кота, собирай рыбу и редкие перья, нанимай помощников и открывай новые расцветки. Прогресс сохраняется автоматически 🐾</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="tabs">
+    <button class="tab-btn active" data-tab="home"><span class="tab-icon">🐱</span>Кот</button>
+    <button class="tab-btn" data-tab="upgrades"><span class="tab-icon">⬆️</span>Улучшения</button>
+    <button class="tab-btn" data-tab="skins"><span class="tab-icon">🎨</span>Скины</button>
+    <button class="tab-btn" data-tab="stats"><span class="tab-icon">📊</span>Статистика</button>
+  </div>
+</div>
+
+<div id="modal-overlay">
+  <div id="modal-box">
+    <div class="modal-emoji">😴🐟</div>
+    <h3>С возвращением!</h3>
+    <p id="modal-text">Пока тебя не было, кот наловил немного рыбы.</p>
+    <button id="modal-close">Ура!</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- Telegram setup ---------------- */
+  var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+  try{
+    if(tg){ tg.ready(); tg.expand(); if(tg.setHeaderColor) tg.setHeaderColor('#FFF6EE'); if(tg.setBackgroundColor) tg.setBackgroundColor('#FFF6EE'); }
+  }catch(e){}
+
+  function haptic(kind){
+    try{
+      if(tg && tg.HapticFeedback){
+        if(kind==='light') tg.HapticFeedback.impactOccurred('light');
+        else if(kind==='medium') tg.HapticFeedback.impactOccurred('medium');
+        else if(kind==='success') tg.HapticFeedback.notificationOccurred('success');
+      }
+    }catch(e){}
+  }
+
+  /* ---------------- Config / data ---------------- */
+  var MAX_STAMINA_STEPS = [100, 200, 500, 1000, 2000];
+  var FEATHER_BASE = 0.0001; // 0.01%
+  var FEATHER_STEP = 0.0001;
+  var FEATHER_MAX_LEVEL = 10;
+
+  var HELPERS = [
+    { name:'Миска с кормом', emoji:'🥣', baseCost:720,    income:0.1, desc:'кормит кота, тот сам приносит рыбку' },
+    { name:'Ловец рыбы',     emoji:'🎣', baseCost:5400,   income:0.5, desc:'дежурит у пруда с удочкой' },
+    { name:'Рыболовная лодка', emoji:'🚤', baseCost:25200, income:2,  desc:'выходит в море за уловом' },
+    { name:'Рыбный завод',   emoji:'🏭', baseCost:144000, income:10, desc:'перерабатывает рыбу тоннами' },
+    { name:'Кото-артель',    emoji:'🐾', baseCost:450000, income:50, desc:'целая команда котов-рыбаков' }
+  ];
+  var HELPER_GROWTH = 1.15;
+
+  var SKINS = [
+    { name:'Рыжик',   color:'#FFB07C', dark:'#E8955F', cost:0,   pattern:null },
+    { name:'Снежок',  color:'#FBFAF7', dark:'#DCD5CB', cost:10,  pattern:null },
+    { name:'Дымок',   color:'#B9AFA6', dark:'#8F857C', cost:25,  pattern:'stripes' },
+    { name:'Мрамор',  color:'#E9CBA0', dark:'#C9A46F', cost:50,  pattern:'spots' },
+    { name:'Мятный',  color:'#AEE3C6', dark:'#7FC79E', cost:100, pattern:null },
+    { name:'Звёздный',color:'#B39DE0', dark:'#8A6FC2', cost:200, pattern:'stars' }
+  ];
+
+  var STAMINA_REGEN_MS = 2200; // 1 stamina per this many ms
+  var SAVE_KEY = 'catClickerSave_v1';
+  var OFFLINE_CAP_MS = 4*60*60*1000; // 4h cap on offline earnings
+
+  /* ---------------- State ---------------- */
+  var state = {
+    fish: 0,
+    feathers: 0,
+    totalFishEarned: 0,
+    totalClicks: 0,
+    totalFeathersFound: 0,
+    clickLevel: 0,
+    staminaLevel: 0,
+    featherLevel: 0,
+    stamina: 100,
+    helperLevels: [0,0,0,0,0],
+    skinsOwned: [true,false,false,false,false,false],
+    currentSkin: 0,
+    lastSeen: Date.now()
+  };
+
+  /* ---------------- Derived getters ---------------- */
+  function clickPower(){ return 1 + state.clickLevel; }
+  function maxStamina(){ return MAX_STAMINA_STEPS[state.staminaLevel]; }
+  function featherChance(){ return Math.min(FEATHER_BASE + state.featherLevel*FEATHER_STEP, FEATHER_BASE + FEATHER_MAX_LEVEL*FEATHER_STEP); }
+  function fishPerSec(){
+    var total = 0;
+    for(var i=0;i<HELPERS.length;i++){ total += HELPERS[i].income * state.helperLevels[i]; }
+    return total;
+  }
+
+  function clickUpgradeCost(level){
+    if(level===0) return 100;
+    if(level===1) return 500;
+    if(level===2) return 2000;
+    return Math.round(2000*Math.pow(4, level-2));
+  }
+  function staminaUpgradeCost(level){
+    if(level>=4) return null;
+    return Math.round(clickUpgradeCost(level)*0.8);
+  }
+  function featherUpgradeCost(level){
+    if(level>=FEATHER_MAX_LEVEL) return null;
+    return Math.round(300*Math.pow(3, level));
+  }
+  function helperCost(idx, level){
+    return Math.round(HELPERS[idx].baseCost * Math.pow(HELPER_GROWTH, level));
+  }
+
+  /* ---------------- Format ---------------- */
+  function fmt(n){
+    n = Math.floor(n);
+    if(n < 1000) return String(n);
+    var units = ['K','M','B','T','Q'];
+    var u = -1;
+    var v = n;
+    while(v >= 1000 && u < units.length-1){ v/=1000; u++; }
+    return v.toFixed(v<10?2:(v<100?1:0)) + units[u];
+  }
+  function fmtPct(p){ return (p*100).toFixed(2)+'%'; }
+  function fmtDec(n){
+    return (Math.round(n*10)/10).toString();
+  }
+
+  /* ---------------- Save / Load ---------------- */
+  var saveTimer = null;
+  function scheduleSave(){
+    if(saveTimer) return;
+    saveTimer = setTimeout(function(){ saveTimer=null; saveGame(); }, 1500);
+  }
+  function saveGame(){
+    state.lastSeen = Date.now();
+    var data = JSON.stringify(state);
+    try{
+      if(tg && tg.CloudStorage && tg.CloudStorage.setItem){
+        tg.CloudStorage.setItem(SAVE_KEY, data, function(){});
+      } else {
+        localStorage.setItem(SAVE_KEY, data);
+      }
+    }catch(e){
+      try{ localStorage.setItem(SAVE_KEY, data); }catch(e2){}
+    }
+  }
+  function loadGame(cb){
+    try{
+      if(tg && tg.CloudStorage && tg.CloudStorage.getItem){
+        tg.CloudStorage.getItem(SAVE_KEY, function(err, val){
+          if(!err && val){ cb(val); }
+          else {
+            try{ cb(localStorage.getItem(SAVE_KEY)); }catch(e){ cb(null); }
+          }
+        });
+        return;
+      }
+    }catch(e){}
+    try{ cb(localStorage.getItem(SAVE_KEY)); }catch(e){ cb(null); }
+  }
+
+  function applyOfflineEarnings(){
+    var elapsed = Date.now() - (state.lastSeen || Date.now());
+    if(elapsed <= 0) return;
+    var capped = Math.min(elapsed, OFFLINE_CAP_MS);
+    var fps = fishPerSec();
+    if(fps > 0 && capped > 60*1000){
+      var earned = fps * (capped/1000);
+      state.fish += earned;
+      state.totalFishEarned += earned;
+      var hrs = capped/3600000;
+      document.getElementById('modal-text').textContent =
+        'Пока тебя не было (' + hrs.toFixed(1) + ' ч), кот наловил ' + fmt(earned) + ' 🐟!';
+      showModal();
+    }
+  }
+
+  function showModal(){ document.getElementById('modal-overlay').classList.add('show'); }
+  document.getElementById('modal-close').addEventListener('click', function(){
+    document.getElementById('modal-overlay').classList.remove('show');
+  });
+
+  /* ---------------- Sound (WebAudio, synthesized) ---------------- */
+  var actx = null;
+  function ensureAudio(){
+    if(!actx){
+      try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx = null; }
+    }
+    if(actx && actx.state === 'suspended'){ actx.resume(); }
+  }
+  function playClickTick(){
+    if(!actx) return;
+    var t = actx.currentTime;
+    var osc = actx.createOscillator();
+    var gain = actx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(720, t);
+    osc.frequency.exponentialRampToValueAtTime(420, t+0.06);
+    gain.gain.setValueAtTime(0.05, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t+0.08);
+    osc.connect(gain); gain.connect(actx.destination);
+    osc.start(t); osc.stop(t+0.09);
+  }
+  function playPurr(){
+    if(!actx) return;
+    var t = actx.currentTime;
+    var osc = actx.createOscillator();
+    var lfo = actx.createOscillator();
+    var lfoGain = actx.createGain();
+    var gain = actx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(90, t);
+    lfo.frequency.setValueAtTime(28, t);
+    lfoGain.gain.setValueAtTime(18, t);
+    lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.06, t+0.08);
+    gain.gain.linearRampToValueAtTime(0.0001, t+0.55);
+    osc.connect(gain); gain.connect(actx.destination);
+    osc.start(t); lfo.start(t);
+    osc.stop(t+0.6); lfo.stop(t+0.6);
+  }
+
+  /* ---------------- Rendering ---------------- */
+  var elFish = document.getElementById('stat-fish');
+  var elFeathers = document.getElementById('stat-feathers');
+  var elFps = document.getElementById('stat-fps');
+  var elFpsLine = document.getElementById('fps-line-val');
+  var elStaminaText = document.getElementById('stamina-text');
+  var elStaminaFill = document.getElementById('stamina-bar-fill');
+  var catBtn = document.getElementById('cat-btn');
+
+  function applySkinVisual(){
+    var skin = SKINS[state.currentSkin];
+    document.documentElement.style.setProperty('--cat-color', skin.color);
+    document.documentElement.style.setProperty('--cat-color-dark', skin.dark);
+    var patternGroup = document.getElementById('cat-pattern');
+    patternGroup.innerHTML = '';
+    if(skin.pattern === 'stripes'){
+      patternGroup.innerHTML =
+        '<path d="M60 65 Q65 80 60 95" stroke="'+skin.dark+'" stroke-width="5" fill="none" opacity="0.5" stroke-linecap="round"/>'+
+        '<path d="M140 65 Q135 80 140 95" stroke="'+skin.dark+'" stroke-width="5" fill="none" opacity="0.5" stroke-linecap="round"/>'+
+        '<path d="M100 50 Q102 62 100 74" stroke="'+skin.dark+'" stroke-width="5" fill="none" opacity="0.4" stroke-linecap="round"/>';
+    } else if(skin.pattern === 'spots'){
+      patternGroup.innerHTML =
+        '<circle cx="70" cy="75" r="6" fill="'+skin.dark+'" opacity="0.45"/>'+
+        '<circle cx="128" cy="70" r="5" fill="'+skin.dark+'" opacity="0.45"/>'+
+        '<circle cx="115" cy="120" r="4" fill="'+skin.dark+'" opacity="0.4"/>';
+    } else if(skin.pattern === 'stars'){
+      patternGroup.innerHTML =
+        '<text x="65" y="72" font-size="12" fill="#fff" opacity="0.8">✦</text>'+
+        '<text x="122" y="68" font-size="10" fill="#fff" opacity="0.7">✦</text>'+
+        '<text x="105" y="130" font-size="9" fill="#fff" opacity="0.6">✦</text>';
+    }
+  }
+
+  function renderTop(){
+    elFish.textContent = fmt(state.fish);
+    elFeathers.textContent = fmt(state.feathers);
+    var fps = fishPerSec();
+    elFps.textContent = fmtDec(fps);
+    elFpsLine.textContent = fmtDec(fps);
+    var ms = maxStamina();
+    elStaminaText.textContent = Math.floor(state.stamina) + '/' + ms;
+    var pct = Math.max(0, Math.min(100, (state.stamina/ms)*100));
+    elStaminaFill.style.width = pct + '%';
+    elStaminaFill.classList.toggle('empty', state.stamina < 1);
+  }
+
+  function renderUpgrades(){
+    var cCost = clickUpgradeCost(state.clickLevel);
+    document.getElementById('click-level').textContent = 'Уровень ' + state.clickLevel + ' · сейчас +' + clickPower() + ' рыбы/клик';
+    document.getElementById('click-desc').textContent = 'Следующий уровень: +1 рыбе за нажатие';
+    var btnClick = document.getElementById('btn-click-upgrade');
+    document.getElementById('click-cost').textContent = fmt(cCost);
+    btnClick.disabled = state.fish < cCost;
+
+    var sCost = staminaUpgradeCost(state.staminaLevel);
+    document.getElementById('stamina-level').textContent = 'Уровень ' + state.staminaLevel + ' · максимум ' + maxStamina();
+    var btnStamina = document.getElementById('btn-stamina-upgrade');
+    if(sCost === null){
+      document.getElementById('stamina-desc').textContent = 'Максимальный уровень достигнут';
+      btnStamina.classList.add('maxed');
+      btnStamina.innerHTML = '<span class="cost">МАКС</span>';
+      btnStamina.disabled = true;
+    } else {
+      document.getElementById('stamina-desc').textContent = 'Следующий уровень: ' + MAX_STAMINA_STEPS[state.staminaLevel+1] + ' стамины';
+      document.getElementById('stamina-cost').textContent = fmt(sCost);
+      btnStamina.disabled = state.fish < sCost;
+    }
+
+    var fCost = featherUpgradeCost(state.featherLevel);
+    document.getElementById('feather-level').textContent = 'Уровень ' + state.featherLevel + ' · шанс ' + fmtPct(featherChance());
+    var btnFeather = document.getElementById('btn-feather-upgrade');
+    if(fCost === null){
+      document.getElementById('feather-desc').textContent = 'Максимальная удача достигнута';
+      btnFeather.classList.add('maxed');
+      btnFeather.innerHTML = '<span class="cost">МАКС</span>';
+      btnFeather.disabled = true;
+    } else {
+      document.getElementById('feather-desc').textContent = 'Следующий уровень: +0.01% к шансу пера';
+      document.getElementById('feather-cost').textContent = fmt(fCost);
+      btnFeather.disabled = state.fish < fCost;
+    }
+  }
+
+  function renderHelpers(){
+    var list = document.getElementById('helpers-list');
+    list.innerHTML = '';
+    HELPERS.forEach(function(h, idx){
+      var lvl = state.helperLevels[idx];
+      var cost = helperCost(idx, lvl);
+      var card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML =
+        '<div class="emoji">'+h.emoji+'</div>'+
+        '<div class="info">'+
+          '<div class="name">'+h.name+'</div>'+
+          '<div class="desc">'+h.desc+' · +'+fmtDec(h.income)+' рыбы/сек за ур.</div>'+
+          '<div class="level">Уровень '+lvl+' · даёт '+fmtDec(h.income*lvl)+'/сек</div>'+
+        '</div>'+
+        '<button class="buy-btn" data-helper="'+idx+'"><span class="cost-lbl">Цена</span><span class="cost">'+fmt(cost)+'</span></button>';
+      list.appendChild(card);
+      var btn = card.querySelector('.buy-btn');
+      btn.disabled = state.fish < cost;
+      btn.addEventListener('click', function(){ buyHelper(idx); });
+    });
+  }
+
+  function renderSkins(){
+    var grid = document.getElementById('skins-grid');
+    grid.innerHTML = '';
+    SKINS.forEach(function(s, idx){
+      var owned = state.skinsOwned[idx];
+      var selected = state.currentSkin === idx;
+      var card = document.createElement('div');
+      card.className = 'skin-card' + (selected?' selected':'') + (owned?'':' locked');
+      var patternSvg = '';
+      if(s.pattern==='stripes') patternSvg = '<path d="M22 24 Q25 32 22 40" stroke="'+s.dark+'" stroke-width="2.4" fill="none" opacity="0.5"/><path d="M78 24 Q75 32 78 40" stroke="'+s.dark+'" stroke-width="2.4" fill="none" opacity="0.5"/>';
+      if(s.pattern==='spots') patternSvg = '<circle cx="30" cy="30" r="3" fill="'+s.dark+'" opacity="0.45"/><circle cx="70" cy="28" r="2.5" fill="'+s.dark+'" opacity="0.45"/>';
+      if(s.pattern==='stars') patternSvg = '<text x="26" y="30" font-size="7" fill="#fff" opacity="0.8">✦</text><text x="66" y="26" font-size="6" fill="#fff" opacity="0.7">✦</text>';
+      card.innerHTML =
+        '<svg class="mini-cat" viewBox="0 0 100 100">'+
+          '<path d="M28 38 L20 15 L42 30 Z" fill="'+s.color+'"/>'+
+          '<path d="M72 38 L80 15 L58 30 Z" fill="'+s.color+'"/>'+
+          '<circle cx="50" cy="48" r="26" fill="'+s.color+'"/>'+
+          patternSvg+
+          '<path d="M38 46 Q42 42 46 46" stroke="#4A3B34" stroke-width="2.4" fill="none" stroke-linecap="round"/>'+
+          '<path d="M54 46 Q58 42 62 46" stroke="#4A3B34" stroke-width="2.4" fill="none" stroke-linecap="round"/>'+
+          '<path d="M48 55 L52 55 L50 58 Z" fill="#FF7FA0"/>'+
+        '</svg>'+
+        '<div class="skin-name">'+s.name+'</div>'+
+        (owned ? '<div class="skin-tag">'+(selected?'Выбран':'В коллекции')+'</div>' : '<div class="skin-cost">🪶 '+s.cost+'</div>');
+      grid.appendChild(card);
+      card.addEventListener('click', function(){ selectOrBuySkin(idx); });
+    });
+  }
+
+  function renderStats(){
+    document.getElementById('stat-total-clicks').textContent = fmt(state.totalClicks);
+    document.getElementById('stat-total-fish').textContent = fmt(state.totalFishEarned);
+    document.getElementById('stat-total-feathers').textContent = fmt(state.totalFeathersFound);
+    document.getElementById('stat-click-power').textContent = clickPower();
+    document.getElementById('stat-feather-chance').textContent = fmtPct(featherChance());
+    document.getElementById('stat-passive').textContent = fmtDec(fishPerSec())+'/сек';
+    var ownedCount = state.skinsOwned.filter(Boolean).length;
+    document.getElementById('stat-skins').textContent = ownedCount + '/' + SKINS.length;
+  }
+
+  function renderAll(){
+    renderTop(); renderUpgrades(); renderHelpers(); renderSkins(); renderStats(); applySkinVisual();
+  }
+
+  /* ---------------- Actions ---------------- */
+  function buyClickUpgrade(){
+    var cost = clickUpgradeCost(state.clickLevel);
+    if(state.fish < cost) return;
+    state.fish -= cost;
+    state.clickLevel++;
+    haptic('medium');
+    renderAll(); scheduleSave();
+  }
+  function buyStaminaUpgrade(){
+    var cost = staminaUpgradeCost(state.staminaLevel);
+    if(cost === null || state.fish < cost) return;
+    state.fish -= cost;
+    state.staminaLevel++;
+    haptic('medium');
+    renderAll(); scheduleSave();
+  }
+  function buyFeatherUpgrade(){
+    var cost = featherUpgradeCost(state.featherLevel);
+    if(cost === null || state.fish < cost) return;
+    state.fish -= cost;
+    state.featherLevel++;
+    haptic('medium');
+    renderAll(); scheduleSave();
+  }
+  function buyHelper(idx){
+    var lvl = state.helperLevels[idx];
+    var cost = helperCost(idx, lvl);
+    if(state.fish < cost) return;
+    state.fish -= cost;
+    state.helperLevels[idx]++;
+    haptic('medium');
+    renderAll(); scheduleSave();
+  }
+  function selectOrBuySkin(idx){
+    if(state.skinsOwned[idx]){
+      state.currentSkin = idx;
+      haptic('light');
+      renderAll(); scheduleSave();
+      return;
+    }
+    var s = SKINS[idx];
+    if(state.feathers >= s.cost){
+      state.feathers -= s.cost;
+      state.skinsOwned[idx] = true;
+      state.currentSkin = idx;
+      haptic('success');
+      renderAll(); scheduleSave();
+    } else {
+      catBtn.classList.remove('no-stamina');
+      void catBtn.offsetWidth;
+      catBtn.classList.add('no-stamina');
+      setTimeout(function(){ catBtn.classList.remove('no-stamina'); }, 350);
+    }
+  }
+
+  function spawnFloat(text, cls){
+    var el = document.createElement('div');
+    el.className = 'float-pop' + (cls?(' '+cls):'');
+    el.textContent = text;
+    el.style.left = (46 + Math.random()*8) + '%';
+    document.getElementById('cat-stage').style.position = 'relative';
+    catBtn.appendChild(el);
+    setTimeout(function(){ el.remove(); }, 950);
+  }
+  function spawnNote(){
+    var el = document.createElement('div');
+    el.className = 'purr-note';
+    el.textContent = '♪';
+    el.style.left = (30 + Math.random()*40) + '%';
+    el.style.top = '30%';
+    catBtn.appendChild(el);
+    setTimeout(function(){ el.remove(); }, 1150);
+  }
+
+  function handleTap(){
+    ensureAudio();
+    if(state.stamina < 1){
+      catBtn.classList.remove('no-stamina');
+      void catBtn.offsetWidth;
+      catBtn.classList.add('no-stamina');
+      return;
+    }
+    state.stamina -= 1;
+    var gain = clickPower();
+    state.fish += gain;
+    state.totalFishEarned += gain;
+    state.totalClicks += 1;
+
+    catBtn.classList.remove('tapped');
+    void catBtn.offsetWidth;
+    catBtn.classList.add('tapped');
+
+    spawnFloat('+'+gain, '');
+
+    var gotFeather = Math.random() < featherChance();
+    if(gotFeather){
+      state.feathers += 1;
+      state.totalFeathersFound += 1;
+      spawnFloat('+1 🪶', 'feather');
+      haptic('success');
+    }
+
+    if(Math.random() < 0.03){
+      playPurr();
+      spawnNote();
+      haptic('light');
+    } else {
+      playClickTick();
+      haptic('light');
+    }
+
+    renderTop();
+    if(document.getElementById('section-upgrades').classList.contains('active')) renderUpgrades();
+    scheduleSave();
+  }
+
+  catBtn.addEventListener('click', handleTap);
+
+  /* ---------------- Tabs ---------------- */
+  var tabButtons = document.querySelectorAll('.tab-btn');
+  tabButtons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      tabButtons.forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      document.querySelectorAll('.section').forEach(function(s){ s.classList.remove('active'); });
+      document.getElementById('section-'+btn.dataset.tab).classList.add('active');
+      renderAll();
+    });
+  });
+
+  document.getElementById('btn-click-upgrade').addEventListener('click', buyClickUpgrade);
+  document.getElementById('btn-stamina-upgrade').addEventListener('click', buyStaminaUpgrade);
+  document.getElementById('btn-feather-upgrade').addEventListener('click', buyFeatherUpgrade);
+
+  /* ---------------- Game loop ---------------- */
+  var lastRegenTick = Date.now();
+  var lastPassiveTick = Date.now();
+  function loop(){
+    var now = Date.now();
+
+    // stamina regen
+    if(now - lastRegenTick >= STAMINA_REGEN_MS){
+      var ticks = Math.floor((now - lastRegenTick)/STAMINA_REGEN_MS);
+      lastRegenTick += ticks*STAMINA_REGEN_MS;
+      if(state.stamina < maxStamina()){
+        state.stamina = Math.min(maxStamina(), state.stamina + ticks);
+        renderTop();
+      }
+    }
+
+    // passive income
+    if(now - lastPassiveTick >= 1000){
+      var secs = (now - lastPassiveTick)/1000;
+      lastPassiveTick = now;
+      var fps = fishPerSec();
+      if(fps > 0){
+        var earned = fps*secs;
+        state.fish += earned;
+        state.totalFishEarned += earned;
+        renderTop();
+        if(document.getElementById('section-upgrades').classList.contains('active') ||
+           document.getElementById('section-stats').classList.contains('active') ||
+           document.getElementById('section-skins').classList.contains('active')){
+          renderUpgrades(); renderHelpers(); renderStats();
+        }
+        scheduleSave();
+      }
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------------- Init ---------------- */
+  function init(state_){
+    if(state_){
+      try{
+        var loaded = JSON.parse(state_);
+        for(var k in loaded){ if(loaded.hasOwnProperty(k)) state[k] = loaded[k]; }
+        // backfill array lengths in case of future additions
+        while(state.helperLevels.length < HELPERS.length) state.helperLevels.push(0);
+        while(state.skinsOwned.length < SKINS.length) state.skinsOwned.push(false);
+      }catch(e){}
+    }
+    applyOfflineEarnings();
+    state.stamina = Math.min(state.stamina, maxStamina());
+    renderAll();
+    lastRegenTick = Date.now();
+    lastPassiveTick = Date.now();
+    requestAnimationFrame(loop);
+  }
+
+  loadGame(init);
+
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'hidden'){ saveGame(); }
+    else { state.lastSeen = Date.now(); }
+  });
+  window.addEventListener('pagehide', saveGame);
+  window.addEventListener('beforeunload', saveGame);
+
+})();
+</script>
+</body>
+</html>
